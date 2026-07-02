@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123a63">
+<link rel="manifest" href="manifest.json">
+<title>POONGIN WIP CONTROL V.1</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#dbe3ef;--brand:#123a63;--accent:#0f766e;--warn:#92400e;--danger:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:var(--brand);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+h1{font-size:18px;margin:0}.sub{font-size:12px;opacity:.9;margin-top:3px}
+main{padding:10px;max-width:1000px;margin:auto}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:680px){.grid{grid-template-columns:1fr}}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+input[readonly]{background:#eef2f7;color:#334155}button{border:0;border-radius:10px;padding:11px 12px;font-weight:bold;background:var(--accent);color:#fff;font-size:14px}
+button.secondary{background:#475569}button.light{background:#e2e8f0;color:#0f172a}button.danger{background:var(--danger)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;min-width:120px}
+.tabs{display:flex;gap:6px;overflow:auto;position:sticky;top:58px;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button{background:#e2e8f0;color:#0f172a;white-space:nowrap}.tabs button.active{background:var(--brand);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}th{background:#eef2f7}
+.small{font-size:12px;color:var(--muted);line-height:1.45}.hidden{display:none}.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi div{background:#eef2f7;border-radius:10px;padding:10px}.kpi b{display:block;font-size:18px}
+@media(max-width:680px){.kpi{grid-template-columns:repeat(2,1fr)}}.tag{display:inline-block;background:#e2e8f0;border-radius:999px;padding:3px 8px;margin:2px;font-size:12px}
+.warn{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;padding:8px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+<h1 data-i18n="appTitle">POONGIN WIP CONTROL V.1</h1>
+<div class="sub" data-i18n="subTitle">Offline WIP control for multi-factory garment production</div>
+</header>
+<main>
+<div class="card">
+  <div class="grid">
+    <div><label data-i18n="language">Language</label><select id="lang" onchange="setLang(this.value)"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="ko">한국어</option></select></div>
+    <div><label data-i18n="install">Install</label><button class="secondary" onclick="showInstall()" data-i18n="installBtn">Install / Add to Home Screen</button></div>
+  </div>
+  <div id="installBox" class="small warn hidden"></div>
+</div>
+
+<div class="tabs">
+<button id="tabInput" class="active" onclick="showTab('input')" data-i18n="input">Input</button>
+<button id="tabLog" onclick="showTab('log')" data-i18n="log">Log</button>
+<button id="tabMaster" onclick="showTab('master')" data-i18n="master">Master</button>
+<button id="tabDash" onclick="showTab('dash')" data-i18n="dashboard">Dashboard</button>
+<button id="tabTrace" onclick="showTab('trace')" data-i18n="trace">Trace</button>
+</div>
+
+<section id="input" class="card">
+<h3 data-i18n="movementInput">Movement Input</h3>
+<div class="grid">
+ <div><label data-i18n="ticket">Ticket ID / QR ID</label><input id="ticket" readonly></div>
+ <div><label data-i18n="dateTime">Date / Time</label><input id="dt" readonly></div>
+ <div><label data-i18n="company">Company / 법인</label><input id="companySearch" list="companyList" oninput="filterBSP()" placeholder="Search company"><datalist id="companyList"></datalist></div>
+ <div><label data-i18n="factory">Factory / 공장</label><input id="factorySearch" list="factoryList" oninput="filterBSP()" placeholder="Search factory"><datalist id="factoryList"></datalist></div>
+ <div><label data-i18n="buyer">Buyer</label><input id="buyerSearch" list="buyerList" oninput="filterBSP()" placeholder="Search buyer"><datalist id="buyerList"></datalist></div>
+ <div><label data-i18n="style">Style</label><input id="styleSearch" list="styleList" oninput="filterBSP()" placeholder="Search style"><datalist id="styleList"></datalist></div>
+ <div><label data-i18n="po">PO / Contract</label><input id="poSearch" list="poList" onchange="applyPoMaster()" placeholder="Search PO"><datalist id="poList"></datalist></div>
+ <div><label data-i18n="customs">Customs Code</label><input id="customs" list="customsList" placeholder="E21 / BC23"><datalist id="customsList"></datalist></div>
+ <div><label data-i18n="fabric">Fabric / Material</label><input id="fabric" list="fabricList" placeholder="Fabric code / lot"><datalist id="fabricList"></datalist></div>
+ <div><label data-i18n="movement">Movement Type</label><select id="movement"></select></div>
+ <div><label data-i18n="fromDept">From Dept</label><select id="fromDept"></select></div>
+ <div><label data-i18n="toDept">To Dept</label><select id="toDept"></select></div>
+ <div><label data-i18n="qty">Qty</label><input id="qty" type="number" step="0.01" placeholder="0"></div>
+ <div><label data-i18n="unit">Unit</label><select id="unit"></select></div>
+ <div><label data-i18n="line">Line</label><select id="line"></select></div>
+ <div><label data-i18n="operator">Operator</label><input id="operator" list="operatorList" placeholder="Operator"><datalist id="operatorList"></datalist></div>
+</div>
+<div style="margin-top:10px"><label data-i18n="remark">Remark</label><textarea id="remark" rows="2"></textarea></div>
+<div class="row" style="margin-top:12px">
+<button onclick="saveLog()" data-i18n="save">SAVE MOVEMENT</button>
+<button class="secondary" onclick="newTicket()" data-i18n="newTicket">NEW TICKET</button>
+<button class="light" onclick="clearInput()" data-i18n="clear">CLEAR</button>
+</div>
+<p class="small" data-i18n="inputNote">For 100k+ master data, use search fields instead of dropdowns.</p>
+</section>
+
+<section id="log" class="card hidden">
+<h3 data-i18n="movementLog">Movement Log</h3>
+<div class="row">
+<button onclick="downloadMovementCsv()" data-i18n="downloadCsv">Download Movement CSV</button>
+<button class="secondary" onclick="downloadAllJson()" data-i18n="backupJson">Backup JSON</button>
+<button class="light" onclick="document.getElementById('jsonImport').click()" data-i18n="importJson">Import JSON</button>
+<button class="danger" onclick="clearLogs()" data-i18n="clearLog">Clear Log</button>
+</div>
+<input type="file" id="jsonImport" accept=".json" style="display:none" onchange="importJsonFile(event)">
+<div style="overflow:auto;margin-top:10px"><table id="logTable"></table></div>
+</section>
+
+<section id="master" class="card hidden">
+<h3 data-i18n="masterSetup">Master Data Setup</h3>
+<div class="warn small">
+<b>Master upload method:</b><br>
+1) Excel Master file에서 <b>APP_MASTER_EXPORT</b> 시트를 CSV로 저장합니다.<br>
+2) 아래 <b>Import Master CSV</b> 버튼으로 업로드합니다.<br>
+3) 10만개 Buyer/Style/PO도 검색 방식으로 사용합니다.
+</div>
+<div class="row" style="margin-top:10px">
+<button onclick="document.getElementById('masterCsv').click()" data-i18n="importMaster">Import Master CSV</button>
+<button class="secondary" onclick="downloadMasterCsv()" data-i18n="downloadMaster">Download Current Master CSV</button>
+<button class="light" onclick="resetMaster()" data-i18n="resetSample">Reset Sample</button>
+</div>
+<input type="file" id="masterCsv" accept=".csv,.txt" style="display:none" onchange="importMasterCsv(event)">
+<h4>Current master count</h4>
+<div id="masterCount" class="small"></div>
+<h4>Manual quick edit</h4>
+<p class="small">Small lists only. Buyer/Style/PO bulk data should be imported by CSV.</p>
+<div id="manualMaster"></div>
+</section>
+
+<section id="dash" class="card hidden">
+<h3 data-i18n="dashboard">Dashboard</h3>
+<div class="kpi">
+ <div><span>Total Logs</span><b id="kLog">0</b></div>
+ <div><span>Total Qty</span><b id="kQty">0</b></div>
+ <div><span>Factories</span><b id="kFactory">0</b></div>
+ <div><span>Latest Ticket</span><b id="kTicket">-</b></div>
+</div>
+<h4>Factory / Company Summary</h4>
+<div style="overflow:auto"><table id="factoryTable"></table></div>
+<h4>WIP by Department</h4>
+<div style="overflow:auto"><table id="deptTable"></table></div>
+</section>
+
+<section id="trace" class="card hidden">
+<h3 data-i18n="trace">Traceability</h3>
+<input id="traceKey" placeholder="Search factory, ticket, PO, style, fabric, customs code" oninput="renderTrace()">
+<div style="overflow:auto;margin-top:8px"><table id="traceTable"></table></div>
+</section>
+</main>
+
+<script>
+const STORE_LOG='poongin_wip_v1_logs_multi_factory';
+const STORE_MASTER='poongin_wip_v1_master_multi_factory';
+const STORE_SEQ='poongin_wip_v1_seq_multi_factory';
+const STORE_LANG='poongin_wip_v1_lang';
+
+const t={
+en:{appTitle:"POONGIN WIP CONTROL V.1",subTitle:"Offline WIP control for multi-factory garment production",language:"Language",install:"Install",installBtn:"Install / Add to Home Screen",input:"Input",log:"Log",master:"Master",dashboard:"Dashboard",trace:"Trace",movementInput:"Movement Input",ticket:"Ticket ID / QR ID",dateTime:"Date / Time",company:"Company",factory:"Factory",buyer:"Buyer",style:"Style",po:"PO / Contract",customs:"Customs Code",fabric:"Fabric / Material",movement:"Movement Type",fromDept:"From Dept",toDept:"To Dept",qty:"Qty",unit:"Unit",line:"Line",operator:"Operator",remark:"Remark",save:"SAVE MOVEMENT",newTicket:"NEW TICKET",clear:"CLEAR",inputNote:"For 100k+ master data, use search fields instead of dropdowns.",movementLog:"Movement Log",downloadCsv:"Download Movement CSV",backupJson:"Backup JSON",importJson:"Import JSON",clearLog:"Clear Log",masterSetup:"Master Data Setup",importMaster:"Import Master CSV",downloadMaster:"Download Current Master CSV",resetSample:"Reset Sample"},
+vi:{appTitle:"POONGIN WIP CONTROL V.1",subTitle:"Kiểm soát WIP offline cho nhiều nhà máy may",language:"Ngôn ngữ",install:"Cài đặt",installBtn:"Cài đặt / Thêm vào màn hình chính",input:"Nhập liệu",log:"Nhật ký",master:"Dữ liệu gốc",dashboard:"Bảng tổng hợp",trace:"Truy xuất",movementInput:"Nhập di chuyển công đoạn",ticket:"Mã Ticket / QR",dateTime:"Ngày / Giờ",company:"Pháp nhân",factory:"Nhà máy",buyer:"Khách hàng",style:"Mã hàng",po:"PO / Hợp đồng",customs:"Mã hải quan",fabric:"Vải / Nguyên liệu",movement:"Loại di chuyển",fromDept:"Từ bộ phận",toDept:"Đến bộ phận",qty:"Số lượng",unit:"Đơn vị",line:"Chuyền",operator:"Người nhập",remark:"Ghi chú",save:"LƯU DI CHUYỂN",newTicket:"TICKET MỚI",clear:"XÓA",inputNote:"Với master trên 100k dòng, dùng ô tìm kiếm thay vì danh sách kéo xuống.",movementLog:"Nhật ký di chuyển",downloadCsv:"Tải CSV di chuyển",backupJson:"Sao lưu JSON",importJson:"Nhập JSON",clearLog:"Xóa log",masterSetup:"Thiết lập dữ liệu gốc",importMaster:"Nhập Master CSV",downloadMaster:"Tải Master CSV hiện tại",resetSample:"Khôi phục mẫu"},
+id:{appTitle:"POONGIN WIP CONTROL V.1",subTitle:"Kontrol WIP offline untuk multi pabrik garment",language:"Bahasa",install:"Instal",installBtn:"Instal / Tambah ke layar utama",input:"Input",log:"Log",master:"Master",dashboard:"Dashboard",trace:"Trace",movementInput:"Input perpindahan proses",ticket:"Ticket ID / QR ID",dateTime:"Tanggal / Waktu",company:"Perusahaan",factory:"Pabrik",buyer:"Buyer",style:"Style",po:"PO / Kontrak",customs:"Kode Bea Cukai",fabric:"Kain / Material",movement:"Jenis perpindahan",fromDept:"Dari departemen",toDept:"Ke departemen",qty:"Jumlah",unit:"Unit",line:"Line",operator:"Operator",remark:"Catatan",save:"SIMPAN MOVEMENT",newTicket:"TICKET BARU",clear:"HAPUS",inputNote:"Untuk master 100k+ data, gunakan pencarian bukan dropdown.",movementLog:"Log perpindahan",downloadCsv:"Download CSV movement",backupJson:"Backup JSON",importJson:"Import JSON",clearLog:"Hapus Log",masterSetup:"Setup master data",importMaster:"Import Master CSV",downloadMaster:"Download Master CSV saat ini",resetSample:"Reset sample"},
+ko:{appTitle:"POONGIN WIP CONTROL V.1",subTitle:"다공장 봉제 생산 WIP 오프라인 관리",language:"언어",install:"설치",installBtn:"설치 / 홈 화면 추가",input:"입력",log:"로그",master:"마스터",dashboard:"대시보드",trace:"추적",movementInput:"공정 이동 입력",ticket:"Ticket ID / QR ID",dateTime:"일시",company:"법인",factory:"공장",buyer:"BUYER",style:"STYLE",po:"PO / CONTRACT",customs:"세관코드",fabric:"원단 / 자재",movement:"이동유형",fromDept:"출발부서",toDept:"도착부서",qty:"수량",unit:"단위",line:"라인",operator:"작업자",remark:"비고",save:"이동 저장",newTicket:"새 Ticket",clear:"초기화",inputNote:"10만건 이상 Master는 드롭다운이 아닌 검색형 입력으로 사용합니다.",movementLog:"이동 로그",downloadCsv:"Movement CSV 다운로드",backupJson:"JSON 백업",importJson:"JSON 가져오기",clearLog:"로그 삭제",masterSetup:"Master Data 설정",importMaster:"Master CSV 가져오기",downloadMaster:"현재 Master CSV 다운로드",resetSample:"샘플 초기화"}};
+
+const sampleMaster={
+  companies:["POONGIN VINA","POONGIN INDONESIA"],
+  factories:["PVN-HCM","PVN-HUE","PIN-JKT","PIN-SMG"],
+  bsp:[
+    {company:"POONGIN VINA",factory:"PVN-HCM",buyer:"EVERLANE",style:"STYLE-001",po:"CONTRACT-250001",customs:"E21",fabric:"FAB-001 / Cotton Jersey / LOT-001",unit:"YDS"},
+    {company:"POONGIN VINA",factory:"PVN-HCM",buyer:"JCP",style:"STYLE-002",po:"PO-250002",customs:"E23",fabric:"FAB-002 / Nylon Woven / LOT-002",unit:"YDS"},
+    {company:"POONGIN INDONESIA",factory:"PIN-JKT",buyer:"HOKA",style:"STYLE-003",po:"PO-250003",customs:"BC23",fabric:"FAB-003 / Rib / LOT-003",unit:"MTR"}
+  ],
+  customs:["E21","E23","E52","E54","BC23","BC27","BC40"],
+  unit:["YDS","MTR","PCS","EA","KG","ROLL","SET"],
+  movement:["Issue","Transfer","Return","Adjustment","Scrap","Shipment"],
+  department:["Fabric WH","Cutting","Sewing Line 1","Sewing Line 2","Sewing Line 3","Sewing Line 4","Sewing Line 5","Sewing Line 6","Sewing Line 7","Sewing Line 8","Sewing Line 9","Sewing Line 10","Sewing Line 11","Iron","Finished Goods","Shipment"],
+  line:["N/A","Line 1","Line 2","Line 3","Line 4","Line 5","Line 6","Line 7","Line 8","Line 9","Line 10","Line 11"],
+  operator:["OP-A","OP-B","OP-C"]
+};
+function getM(){return JSON.parse(localStorage.getItem(STORE_MASTER)||JSON.stringify(sampleMaster))}
+function setM(m){localStorage.setItem(STORE_MASTER,JSON.stringify(m))}
+function getL(){return JSON.parse(localStorage.getItem(STORE_LOG)||'[]')}
+function setL(x){localStorage.setItem(STORE_LOG,JSON.stringify(x))}
+function pad(n,w){return String(n).padStart(w,'0')}
+function ymd(){let d=new Date();return d.getFullYear()+pad(d.getMonth()+1,2)+pad(d.getDate(),2)}
+function nextSeq(){let k=ymd(),s=JSON.parse(localStorage.getItem(STORE_SEQ)||'{}');s[k]=(s[k]||0)+1;localStorage.setItem(STORE_SEQ,JSON.stringify(s));return s[k]}
+function peekSeq(){let k=ymd(),s=JSON.parse(localStorage.getItem(STORE_SEQ)||'{}');return (s[k]||0)+1}
+function ticketNo(peek=true){return "PW-WIP-"+ymd()+"-"+pad(peek?peekSeq():nextSeq(),5)}
+function nowText(){return new Date().toLocaleString()}
+function unique(arr){return [...new Set(arr.filter(Boolean))].sort()}
+function fillDataList(id,arr,limit=300){let el=document.getElementById(id);el.innerHTML='';arr.slice(0,limit).forEach(v=>{let o=document.createElement('option');o.value=v;el.appendChild(o)})}
+function fillSelect(id,arr){let el=document.getElementById(id);el.innerHTML='';arr.forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)})}
+function refreshMasterUI(){
+ let m=getM();
+ fillDataList('companyList',m.companies||unique(m.bsp.map(x=>x.company)));
+ fillDataList('factoryList',m.factories||unique(m.bsp.map(x=>x.factory)));
+ fillDataList('customsList',m.customs);
+ fillDataList('fabricList',unique((m.bsp||[]).map(x=>x.fabric)).concat([]));
+ fillDataList('operatorList',m.operator);
+ fillSelect('movement',m.movement);fillSelect('fromDept',m.department);fillSelect('toDept',m.department);fillSelect('unit',m.unit);fillSelect('line',m.line);
+ renderMasterCount();filterBSP();
+}
+function filterBSP(){
+ let m=getM(),bsp=m.bsp||[];
+ let c=companySearch.value.toLowerCase(),f=factorySearch.value.toLowerCase(),b=buyerSearch.value.toLowerCase(),s=styleSearch.value.toLowerCase(),p=poSearch.value.toLowerCase();
+ let pool=bsp.filter(x=>(!c||x.company.toLowerCase().includes(c))&&(!f||x.factory.toLowerCase().includes(f))&&(!b||x.buyer.toLowerCase().includes(b))&&(!s||x.style.toLowerCase().includes(s))&&(!p||x.po.toLowerCase().includes(p)));
+ fillDataList('buyerList',unique(pool.map(x=>x.buyer)));
+ fillDataList('styleList',unique(pool.map(x=>x.style)));
+ fillDataList('poList',unique(pool.map(x=>x.po)));
+}
+function applyPoMaster(){
+ let m=getM(),r=(m.bsp||[]).find(x=>x.po===poSearch.value);
+ if(r){companySearch.value=r.company;factorySearch.value=r.factory;buyerSearch.value=r.buyer;styleSearch.value=r.style;customs.value=r.customs;fabric.value=r.fabric;unit.value=r.unit||unit.value;filterBSP();}
+}
+function newTicket(){ticket.value=ticketNo(true);dt.value=nowText()}
+function clearInput(){qty.value='';remark.value='';newTicket()}
+function saveLog(){
+ if(!companySearch.value||!factorySearch.value||!buyerSearch.value||!styleSearch.value||!poSearch.value||!qty.value){alert('Required: company, factory, buyer, style, PO, qty');return}
+ let r={time:new Date().toISOString(),localTime:nowText(),ticket:ticket.value||ticketNo(true),company:companySearch.value,factory:factorySearch.value,buyer:buyerSearch.value,style:styleSearch.value,po:poSearch.value,customs:customs.value,fabric:fabric.value,movement:movement.value,fromDept:fromDept.value,toDept:toDept.value,qty:Number(qty.value),unit:unit.value,line:line.value,operator:operator.value,remark:remark.value};
+ nextSeq();let x=getL();x.push(r);setL(x);alert('Saved: '+r.ticket);clearInput();renderAll();
+}
+function showTab(id){['input','log','master','dash','trace'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');['Input','Log','Master','Dash','Trace'].forEach(x=>document.getElementById('tab'+x).classList.remove('active'));document.getElementById('tab'+id.charAt(0).toUpperCase()+id.slice(1)).classList.add('active');renderAll();}
+function csvEsc(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function parseCsv(text){let rows=[],row=[],cur='',q=false;for(let i=0;i<text.length;i++){let ch=text[i],n=text[i+1];if(q){if(ch=='"'&&n=='"'){cur+='"';i++}else if(ch=='"'){q=false}else cur+=ch}else{if(ch=='"')q=true;else if(ch==','){row.push(cur);cur=''}else if(ch=='\n'){row.push(cur);rows.push(row);row=[];cur=''}else if(ch!='\r')cur+=ch}}if(cur||row.length){row.push(cur);rows.push(row)}return rows}
+function importMasterCsv(e){let file=e.target.files[0];if(!file)return;let fr=new FileReader();fr.onload=()=>{let rows=parseCsv(fr.result);let h=rows.shift().map(x=>x.trim().toLowerCase());let idx=n=>h.indexOf(n);let m=getM();let bsp=[];if(idx('company')>=0&&idx('factory')>=0&&idx('buyer')>=0&&idx('style')>=0&&idx('po')>=0){rows.forEach(r=>{if(r.length>1)bsp.push({company:r[idx('company')]||'',factory:r[idx('factory')]||'',buyer:r[idx('buyer')]||'',style:r[idx('style')]||'',po:r[idx('po')]||'',customs:r[idx('customs')]||'',fabric:r[idx('fabric')]||'',unit:r[idx('unit')]||''})});m.bsp=bsp;m.companies=unique(bsp.map(x=>x.company));m.factories=unique(bsp.map(x=>x.factory));m.customs=unique((m.customs||[]).concat(bsp.map(x=>x.customs)));m.unit=unique((m.unit||[]).concat(bsp.map(x=>x.unit)));setM(m);refreshMasterUI();alert('Master imported: '+bsp.length+' rows');}else alert('CSV headers required: company,factory,buyer,style,po,customs,fabric,unit');};fr.readAsText(file)}
+function download(name,text,type='text/csv'){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function downloadMasterCsv(){let m=getM(),h=['company','factory','buyer','style','po','customs','fabric','unit'];let rows=[h.join(',')].concat((m.bsp||[]).map(r=>h.map(k=>csvEsc(r[k])).join(',')));download('POONGIN_WIP_APP_MASTER_EXPORT.csv',rows.join('\n'))}
+function downloadMovementCsv(){let h=['time','localTime','ticket','company','factory','buyer','style','po','customs','fabric','movement','fromDept','toDept','qty','unit','line','operator','remark'];let rows=[h.join(',')].concat(getL().map(r=>h.map(k=>csvEsc(r[k])).join(',')));download('POONGIN_WIP_MOVEMENT_LOG.csv',rows.join('\n'))}
+function downloadAllJson(){download('POONGIN_WIP_BACKUP.json',JSON.stringify({master:getM(),logs:getL(),seq:JSON.parse(localStorage.getItem(STORE_SEQ)||'{}')},null,2),'application/json')}
+function importJsonFile(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let o=JSON.parse(r.result);if(o.master)setM(o.master);if(o.logs)setL(o.logs);if(o.seq)localStorage.setItem(STORE_SEQ,JSON.stringify(o.seq));refreshMasterUI();newTicket();renderAll();alert('Imported')};r.readAsText(f)}
+function clearLogs(){if(confirm('Clear all logs?')){setL([]);renderAll()}}
+function resetMaster(){if(confirm('Reset sample master?')){setM(sampleMaster);refreshMasterUI()}}
+function renderLog(){let h=['Time','Ticket','Company','Factory','Buyer','Style','PO','Customs','Fabric','From','To','Qty','Unit','Line','Operator'];let rows=getL().slice().reverse().slice(0,500);logTable.innerHTML='<tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>`<tr><td>${r.localTime}</td><td>${r.ticket}</td><td>${r.company}</td><td>${r.factory}</td><td>${r.buyer}</td><td>${r.style}</td><td>${r.po}</td><td>${r.customs}</td><td>${r.fabric}</td><td>${r.fromDept}</td><td>${r.toDept}</td><td>${r.qty}</td><td>${r.unit}</td><td>${r.line}</td><td>${r.operator}</td></tr>`).join('')}
+function renderDash(){let x=getL();kLog.textContent=x.length;kQty.textContent=x.reduce((a,b)=>a+(+b.qty||0),0).toLocaleString();kFactory.textContent=new Set(x.map(r=>r.factory)).size;kTicket.textContent=x.length?x[x.length-1].ticket:'-';let fs={};x.forEach(r=>{let k=r.company+' / '+r.factory;fs[k]=(fs[k]||0)+(+r.qty||0)});factoryTable.innerHTML='<tr><th>Company / Factory</th><th>Total Movement Qty</th></tr>'+Object.keys(fs).sort().map(k=>`<tr><td>${k}</td><td>${fs[k].toLocaleString()}</td></tr>`).join('');let dept={};x.forEach(r=>{dept[r.fromDept]=(dept[r.fromDept]||0)-(+r.qty||0);dept[r.toDept]=(dept[r.toDept]||0)+(+r.qty||0)});deptTable.innerHTML='<tr><th>Department</th><th>Net WIP Qty</th></tr>'+Object.keys(dept).sort().map(k=>`<tr><td>${k}</td><td>${dept[k].toLocaleString()}</td></tr>`).join('')}
+function renderTrace(){let key=(traceKey.value||'').toLowerCase();let rows=getL().filter(r=>!key||JSON.stringify(r).toLowerCase().includes(key)).slice(-500);let h=['Time','Factory','Ticket','Buyer','Style','PO','Customs','Fabric','From','To','Qty','Unit'];traceTable.innerHTML='<tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>`<tr><td>${r.localTime}</td><td>${r.factory}</td><td>${r.ticket}</td><td>${r.buyer}</td><td>${r.style}</td><td>${r.po}</td><td>${r.customs}</td><td>${r.fabric}</td><td>${r.fromDept}</td><td>${r.toDept}</td><td>${r.qty}</td><td>${r.unit}</td></tr>`).join('')}
+function renderMasterCount(){let m=getM();masterCount.innerHTML=`<span class=tag>Buyer/Style/PO rows: ${(m.bsp||[]).length.toLocaleString()}</span><span class=tag>Companies: ${(m.companies||[]).length}</span><span class=tag>Factories: ${(m.factories||[]).length}</span><span class=tag>Customs: ${(m.customs||[]).length}</span>`;manualMaster.innerHTML=['customs','unit','movement','department','line','operator'].map(k=>`<div class=card><label>${k}</label><textarea id=m_${k} rows=3>${(m[k]||[]).join('\n')}</textarea></div>`).join('')+'<button onclick=saveSmallMaster()>SAVE SMALL LISTS</button>'}
+function saveSmallMaster(){let m=getM();['customs','unit','movement','department','line','operator'].forEach(k=>m[k]=document.getElementById('m_'+k).value.split(/\n/).map(x=>x.trim()).filter(Boolean));setM(m);refreshMasterUI();alert('Saved')}
+function renderAll(){renderLog();renderDash();renderTrace();renderMasterCount()}
+function setLang(l){localStorage.setItem(STORE_LANG,l);document.querySelectorAll('[data-i18n]').forEach(el=>{let k=el.getAttribute('data-i18n');if(t[l]&&t[l][k])el.textContent=t[l][k]});}
+function showInstall(){let l=localStorage.getItem(STORE_LANG)||'en';let msg={en:"Android Chrome: menu ⋮ > Install app. iPhone Safari: Share > Add to Home Screen. Installation works best after this folder is uploaded to an HTTPS site.",vi:"Android Chrome: menu ⋮ > Cài đặt ứng dụng. iPhone Safari: Chia sẻ > Thêm vào màn hình chính. Cài đặt tốt nhất khi thư mục này được tải lên website HTTPS.",id:"Android Chrome: menu ⋮ > Instal aplikasi. iPhone Safari: Bagikan > Tambah ke layar utama. Instalasi paling baik setelah folder ini diupload ke situs HTTPS.",ko:"Android Chrome: 메뉴 ⋮ > 앱 설치. iPhone Safari: 공유 > 홈 화면에 추가. 정식 설치는 이 폴더를 HTTPS 사이트에 업로드한 뒤 가장 안정적으로 작동합니다."};installBox.textContent=msg[l];installBox.classList.toggle('hidden')}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js').catch(()=>{})}
+if(!localStorage.getItem(STORE_MASTER))setM(sampleMaster);
+lang.value=localStorage.getItem(STORE_LANG)||'en';setLang(lang.value);refreshMasterUI();newTicket();renderAll();
+</script>
+</body>
+</html>
